@@ -5,99 +5,166 @@
     <title>Developed by Dadou</title>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
     <style>
+        :root {
+            --bg-color: #f9f7f2; 
+            --container-bg: #ffffff;
+            --accent-color: #d4a373; 
+            --text-color: #4a443f; 
+            --border-color: #e2d7cc;
+            --success-color: #a3b18a; 
+            --error-color: #e07a5f;
+            --badge-bg: #f1f3eb;
+        }
+
         body { 
-            background-color: #0066cc; 
-            font-family: Arial, sans-serif; 
+            background-color: var(--bg-color); 
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
             display: flex; 
             flex-direction: column; 
             align-items: center; 
             min-height: 100vh; 
             margin: 0; 
-            color: white; 
+            color: var(--text-color); 
             padding: 20px; 
             overflow-x: hidden;
         }
+
         .container { 
             text-align: center; 
-            padding: 20px; 
-            border: 2px solid white; 
-            border-radius: 10px; 
-            background: rgba(0,0,0,0.1); 
+            padding: 30px; 
+            border: 1px solid var(--border-color); 
+            border-radius: 20px; 
+            background: var(--container-bg); 
             width: 95%; 
             max-width: 650px; 
             position: relative;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.05);
         }
         
-        /* FLÈCHE DE RETOUR */
         #back-arrow {
-            position: absolute; top: 15px; left: 15px;
-            font-size: 24px; color: white;
+            position: absolute; top: 20px; left: 20px;
+            font-size: 20px; color: var(--accent-color);
             cursor: pointer; transition: all 0.3s;
             opacity: 0; pointer-events: none;
             z-index: 100; display: flex; align-items: center; justify-content: center;
-            width: 35px; height: 35px; border-radius: 50%;
+            width: 40px; height: 40px; border-radius: 50%;
+            background: var(--bg-color);
         }
         #back-arrow.visible { opacity: 1; pointer-events: auto; }
-        #back-arrow:hover { background-color: rgba(255,255,255,0.2); transform: translateX(-3px); }
+        #back-arrow:hover { background-color: var(--border-color); transform: translateX(-3px); }
 
-        h1 { transition: all 0.5s ease; margin-bottom: 30px; }
+        h1 { color: var(--accent-color); font-weight: 300; letter-spacing: 1px; margin-bottom: 5px; }
 
-        /* ZONE D'IMPORTATION */
+        .discord-contact { font-size: 12px; color: #bdaf9d; margin-bottom: 25px; opacity: 0.8; }
+        .discord-contact a { color: var(--accent-color); text-decoration: none; font-weight: bold; }
+
+        #selection-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        #selection-counter {
+            display: inline-block;
+            background: var(--error-color);
+            color: white;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: bold;
+            margin-left: 10px;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+        #selection-counter.active { opacity: 1; }
+
+        #btn-deselect-all {
+            font-size: 13px;
+            color: var(--accent-color);
+            cursor: pointer;
+            text-decoration: underline;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s;
+            background: none;
+            border: none;
+            padding: 5px;
+        }
+        #btn-deselect-all.visible { opacity: 1; pointer-events: auto; }
+
         #import-zone { 
-            display: flex; flex-direction: column; gap: 15px; 
+            display: flex; flex-direction: column; gap: 20px; 
             transition: all 0.5s ease-in-out; 
-            opacity: 1; max-height: 600px;
-            margin-bottom: 20px;
+            opacity: 1; max-height: 1200px;
         }
         #import-zone.hidden-import { opacity: 0; max-height: 0; margin-bottom: 0; padding: 0; overflow: hidden; pointer-events: none; }
 
+        .warning-text { font-size: 14px; color: #888; margin-bottom: 10px; line-height: 1.5; }
+        .warning-text b { color: #4a443f; }
+
         .paste-zone { 
-            width: 100%; height: 120px; padding: 15px; 
-            border-radius: 8px; border: 2px dashed rgba(255,255,255,0.9); 
-            background: rgba(255,255,255,0.15); 
-            color: white; cursor: pointer; resize: none; 
-            box-sizing: border-box; font-size: 16px; font-weight: bold;
+            width: 100%; height: 140px; padding: 15px; 
+            border-radius: 15px; border: 2px dashed var(--border-color); 
+            background: var(--bg-color); 
+            color: var(--text-color); cursor: pointer; resize: none; 
+            box-sizing: border-box; font-size: 15px;
             transition: all 0.3s; text-align: center;
         }
-        .paste-zone::placeholder { color: rgba(255, 255, 255, 0.95); font-weight: bold; line-height: 1.4; }
-        .paste-zone:focus { background: rgba(255,255,255,0.25); outline: none; border-color: #00ff00; border-style: solid; }
+        .paste-zone::placeholder { color: #bdaf9d; }
+        .paste-zone:focus { background: #fff; outline: none; border-color: var(--accent-color); border-style: solid; }
 
         .btn-load { 
-            background-color: black; color: white; padding: 12px; 
-            border: 1px solid white; border-radius: 8px; 
-            cursor: pointer; font-size: 15px; font-weight: bold; 
+            background-color: var(--accent-color); color: white; padding: 14px; 
+            border: none; border-radius: 12px; 
+            cursor: pointer; font-size: 14px; font-weight: bold; 
+            transition: opacity 0.3s;
         }
+        .btn-load:hover { opacity: 0.9; }
 
-        /* POP-UP & PIÈGE */
-        #overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.9); display: flex; justify-content: center; align-items: center; z-index: 1000; }
-        .popup { background: white; color: black; padding: 30px; border-radius: 15px; text-align: center; max-width: 450px; border: 4px solid #001a33; }
-        .button-group { display: flex; gap: 10px; justify-content: center; flex-direction: row-reverse; margin-top: 25px;}
-        .btn-accept { background: #0066cc; color: white; border: none; padding: 12px 20px; border-radius: 8px; cursor: pointer; font-weight: bold; }
-        .btn-refuse { background: #eee; color: #333; border: none; padding: 12px 20px; border-radius: 8px; cursor: pointer; font-weight: bold; }
-        .bloque { background: #4a0000 !important; border-color: red !important; }
-        .fume-texte { color: #ff0000; font-size: 30px; font-weight: bold; display: block; margin-top: 20px; text-transform: uppercase; }
+        #overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(74, 68, 63, 0.4); backdrop-filter: blur(4px); display: flex; justify-content: center; align-items: center; z-index: 1000; }
+        .popup { background: white; color: var(--text-color); padding: 40px; border-radius: 25px; text-align: center; max-width: 400px; box-shadow: 0 20px 50px rgba(0,0,0,0.1); }
+        .button-group { display: flex; gap: 15px; justify-content: center; flex-direction: row-reverse; margin-top: 30px;}
+        .btn-accept { background: var(--accent-color); color: white; border: none; padding: 12px 25px; border-radius: 10px; cursor: pointer; font-weight: bold; }
+        .btn-refuse { background: var(--bg-color); color: var(--text-color); border: none; padding: 12px 25px; border-radius: 10px; cursor: pointer; }
+        .bloque { background: #fdf2f2 !important; border: 2px solid var(--error-color) !important; }
+        .fume-texte { color: var(--error-color); font-size: 24px; font-weight: bold; display: block; margin-top: 20px; }
 
-        /* ZONE DE SÉLECTION */
         #selection-zone { 
-            display: none; background: white; color: black; 
-            padding: 20px; border-radius: 10px; text-align: left; 
-            box-shadow: 0 5px 20px rgba(0,0,0,0.3); opacity: 0; 
+            display: none; background: white; color: var(--text-color); 
+            text-align: left; opacity: 0; 
             transform: translateY(20px); transition: all 0.6s ease-out;
         }
         #selection-zone.visible-selection { display: block; opacity: 1; transform: translateY(0); }
 
         .search-container { margin-bottom: 20px; position: relative; }
-        .search-input { width: 100%; padding: 12px 12px 12px 45px; font-size: 16px; border: 2px solid #ddd; border-radius: 25px; box-sizing: border-box; }
-        .search-icon { position: absolute; left: 15px; top: 50%; transform: translateY(-50%); color: #999; }
+        .search-input { width: 100%; padding: 12px 12px 12px 45px; font-size: 16px; border: 1px solid var(--border-color); border-radius: 15px; box-sizing: border-box; background: var(--bg-color); color: var(--text-color); }
+        .search-input:focus { outline: none; border-color: var(--accent-color); background: #fff; }
+        .search-icon { position: absolute; left: 15px; top: 50%; transform: translateY(-50%); color: var(--accent-color); }
         
-        #list-patients-container { max-height: 400px; overflow-y: auto; }
-        .patient-item { margin-bottom: 10px; border-bottom: 1px solid #eee; padding: 12px; display: flex; align-items: center; }
+        #list-patients-container { max-height: 400px; overflow-y: auto; padding-right: 5px; }
+        .patient-item { margin-bottom: 8px; border-radius: 12px; border: 1px solid var(--bg-color); padding: 12px; display: flex; align-items: center; transition: all 0.3s; background: var(--bg-color); }
         .patient-item.hidden { display: none; }
-        input[type="checkbox"].patient-check { transform: scale(1.8); margin-right: 20px; cursor: pointer; }
-        .sa-info { margin-left: auto; color: #666; font-weight: bold; background: #f0f0f0; padding: 5px 10px; border-radius: 6px; }
+        .patient-item.is-selected { background: #fefae0; border-color: var(--accent-color); }
         
-        #resultat-analyse { margin-top: 25px; padding: 20px; background: #001a33; border-radius: 10px; border: 4px solid #ff0000; display: none; color: white; text-align: center; }
-        .succes { border-color: #00ff00 !important; }
+        input[type="checkbox"].patient-check { width: 22px; height: 22px; margin-right: 15px; cursor: pointer; accent-color: var(--accent-color); }
+        .sa-info { margin-left: auto; color: var(--accent-color); font-weight: bold; font-size: 13px; background: #fff; padding: 4px 10px; border-radius: 8px; border: 1px solid var(--border-color); }
+        
+        #resultat-analyse { margin-top: 25px; padding: 25px; background: var(--bg-color); border-radius: 20px; border: 2px solid var(--border-color); display: none; text-align: center; }
+        .succes { border-color: var(--success-color) !important; background: #f4f7f0 !important; }
+        .fail { border-color: var(--error-color) !important; background: #fff5f2 !important; }
+
+        .exercise-grid { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 15px; }
+        .exercise-badge { 
+            background: white; border: 1px solid var(--success-color); color: var(--text-color); 
+            padding: 8px 16px; border-radius: 25px; font-size: 14px; font-weight: 500;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05); animation: popIn 0.3s ease-out forwards;
+        }
+
+        @keyframes popIn {
+            0% { transform: scale(0.8); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
     </style>
 </head>
 <body>
@@ -118,10 +185,19 @@
         <div id="back-arrow" title="Retour" onclick="revenirAccueil()">⬅</div>
         <h1 id="main-title">Developed by Dadou</h1>
         
+        <div class="discord-contact">
+            En cas de problème : <a href="https://discordapp.com/users/dadou_levrai" target="_blank">Mon Discord 💬</a>
+        </div>
+        
         <div id="import-zone">
+            <p class="warning-text">
+                ⚠️ Le site fonctionne uniquement avec un format Excel de base.<br>
+                <b>Ne pas rajouter de "Tableau Excel" à l'intérieur.</b>
+            </p>
+
             <textarea class="paste-zone" id="pasteArea" 
                 placeholder="👉 Allez sur votre Excel :&#10;1. Faites CTRL + A (tout sélectionner)&#10;2. Faites CTRL + C (copier)&#10;3. Revenez ici et faites CTRL + V (coller)"></textarea>
-            <div style="font-weight:bold; opacity:0.8;">OU</div>
+            <div style="font-weight:bold; opacity:0.5; font-size: 12px;">OU BIEN</div>
             <input type="file" id="excelFile" accept=".xlsx, .xls" style="display:none;">
             <button class="btn-load" onclick="document.getElementById('excelFile').click()">📁 CHARGER UN FICHIER .XLSX</button>
         </div>
@@ -131,7 +207,12 @@
                 <span class="search-icon">🔍</span>
                 <input type="text" id="searchInput" class="search-input" placeholder="Rechercher une patiente..." onkeyup="filtrerPatientes()">
             </div>
-            <h3>Cochez les patientes du groupe :</h3>
+            <div id="selection-header">
+                <h3 style="font-size: 16px; font-weight: 400; margin: 0;">
+                    Sélectionner les patientes <span id="selection-counter">0</span>
+                </h3>
+                <button id="btn-deselect-all" onclick="toutDeselectionner()">Tout désélectionner</button>
+            </div>
             <div id="list-patients-container"><div id="list-patients"></div></div>
         </div>
         <div id="resultat-analyse"></div>
@@ -164,7 +245,7 @@
             setTimeout(() => {
                 selectionZone.classList.add('visible-selection');
                 document.getElementById('back-arrow').classList.add('visible');
-                document.getElementById('main-title').style.marginBottom = '15px';
+                document.getElementById('main-title').style.marginBottom = '5px';
             }, 10);
         }
 
@@ -178,12 +259,11 @@
                 iz.style.display = 'flex';
                 setTimeout(() => { 
                     iz.classList.remove('hidden-import');
-                    document.getElementById('main-title').style.marginBottom = '30px';
+                    document.getElementById('main-title').style.marginBottom = '5px';
                 }, 10);
             }, 600);
         }
 
-        // COPIER COLLER
         document.getElementById('pasteArea').addEventListener('paste', function(e) {
             e.preventDefault();
             const text = (e.clipboardData || window.clipboardData).getData('text');
@@ -211,7 +291,6 @@
             return true;
         }
 
-        // FICHIER XLSX
         document.getElementById('excelFile').addEventListener('change', function(e) {
             const file = e.target.files[0];
             if(!file) return;
@@ -248,9 +327,9 @@
             dataPatients.forEach((p, index) => {
                 const nom = String(p.Nom || p.nom || "Inconnu");
                 listDiv.innerHTML += `
-                    <div class="patient-item" data-nom="${nom.toLowerCase()}">
-                        <input type="checkbox" class="patient-check" value="${index}" onchange="lancerAnalyse()"> 
-                        <b>${nom}</b> 
+                    <div class="patient-item" id="p-item-${index}" data-nom="${nom.toLowerCase()}">
+                        <input type="checkbox" class="patient-check" value="${index}" onchange="lancerAnalyse(this)"> 
+                        <b style="font-weight: 500;">${nom}</b> 
                         <span class="sa-info">${calculerSA(p.Date || p.date)} SA</span>
                     </div>`;
             });
@@ -263,10 +342,41 @@
             });
         }
 
-        function lancerAnalyse() {
+        function toutDeselectionner() {
+            document.querySelectorAll('.patient-check').forEach(cb => {
+                cb.checked = false;
+                cb.closest('.patient-item').classList.remove('is-selected');
+            });
+            lancerAnalyse();
+        }
+
+        function lancerAnalyse(checkbox) {
+            if(checkbox) {
+                const item = checkbox.closest('.patient-item');
+                if (checkbox.checked) {
+                    item.classList.add('is-selected');
+                    document.getElementById('list-patients').prepend(item);
+                } else {
+                    item.classList.remove('is-selected');
+                }
+            }
+
             const selected = Array.from(document.querySelectorAll('.patient-check:checked'));
+            const counter = document.getElementById('selection-counter');
+            const btnDeselect = document.getElementById('btn-deselect-all');
+            
+            counter.textContent = selected.length;
+            if(selected.length > 0) {
+                counter.classList.add('active');
+                btnDeselect.classList.add('visible');
+            } else {
+                counter.classList.remove('active');
+                btnDeselect.classList.remove('visible');
+            }
+
             const resDiv = document.getElementById('resultat-analyse');
             if (selected.length === 0) { resDiv.style.display = "none"; return; }
+            
             const patientsChoisis = selected.map(cb => dataPatients[cb.value]);
             let possibles = [];
             listeExercices.forEach(ex => {
@@ -274,11 +384,19 @@
                 patientsChoisis.forEach(p => { if (String(p[ex] || "").trim() !== "") estLibre = false; });
                 if (estLibre) possibles.push(ex);
             });
+
             resDiv.style.display = "block";
-            resDiv.classList.toggle("succes", possibles.length > 0);
-            resDiv.innerHTML = possibles.length > 0 ? 
-                `<span style="color:white">✅ Séance commune possible :</span><br><br><span style="font-size:30px; color:#00ff00; font-weight:bold;">${possibles.join(" , ")}</span>` :
-                `<span style="color:#ff4444; font-size:20px; font-weight:bold;">❌ AUCUN EXERCICE POSSIBLE</span>`;
+            if (possibles.length > 0) {
+                resDiv.className = ""; resDiv.classList.add('succes');
+                let badgesHtml = possibles.map(ex => `<div class="exercise-badge">${ex}</div>`).join("");
+                resDiv.innerHTML = `
+                    <div style="font-size: 14px; margin-bottom: 5px; color: #6b705c;">Exercices possibles pour ce groupe :</div>
+                    <div class="exercise-grid">${badgesHtml}</div>
+                `;
+            } else {
+                resDiv.className = ""; resDiv.classList.add('fail');
+                resDiv.innerHTML = `<span style="color:#e07a5f; font-weight:bold;">Aucun exercice commun disponible</span>`;
+            }
         }
     </script>
 </body>
