@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>Developed by Dadou</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <style>
+        body { 
+            background-color: #0066cc; 
+            font-family: Arial, sans-serif; 
+            display: flex; 
+            flex-direction: column; 
+            align-items: center; 
+            min-height: 100vh; 
+            margin: 0; 
+            color: white; 
+            padding: 20px; 
+            overflow-x: hidden;
+        }
+        .container { 
+            text-align: center; 
+            padding: 20px; 
+            border: 2px solid white; 
+            border-radius: 10px; 
+            background: rgba(0,0,0,0.1); 
+            width: 95%; 
+            max-width: 650px; 
+            position: relative;
+        }
+        
+        /* FLÈCHE DE RETOUR */
+        #back-arrow {
+            position: absolute; top: 15px; left: 15px;
+            font-size: 24px; color: white;
+            cursor: pointer; transition: all 0.3s;
+            opacity: 0; pointer-events: none;
+            z-index: 100; display: flex; align-items: center; justify-content: center;
+            width: 35px; height: 35px; border-radius: 50%;
+        }
+        #back-arrow.visible { opacity: 1; pointer-events: auto; }
+        #back-arrow:hover { background-color: rgba(255,255,255,0.2); transform: translateX(-3px); }
+
+        h1 { transition: all 0.5s ease; margin-bottom: 30px; }
+
+        /* ZONE D'IMPORTATION */
+        #import-zone { 
+            display: flex; flex-direction: column; gap: 15px; 
+            transition: all 0.5s ease-in-out; 
+            opacity: 1; max-height: 600px;
+            margin-bottom: 20px;
+        }
+        #import-zone.hidden-import { opacity: 0; max-height: 0; margin-bottom: 0; padding: 0; overflow: hidden; pointer-events: none; }
+
+        .paste-zone { 
+            width: 100%; height: 120px; padding: 15px; 
+            border-radius: 8px; border: 2px dashed rgba(255,255,255,0.9); 
+            background: rgba(255,255,255,0.15); 
+            color: white; cursor: pointer; resize: none; 
+            box-sizing: border-box; font-size: 16px; font-weight: bold;
+            transition: all 0.3s; text-align: center;
+        }
+        .paste-zone::placeholder { color: rgba(255, 255, 255, 0.95); font-weight: bold; line-height: 1.4; }
+        .paste-zone:focus { background: rgba(255,255,255,0.25); outline: none; border-color: #00ff00; border-style: solid; }
+
+        .btn-load { 
+            background-color: black; color: white; padding: 12px; 
+            border: 1px solid white; border-radius: 8px; 
+            cursor: pointer; font-size: 15px; font-weight: bold; 
+        }
+
+        /* POP-UP & PIÈGE */
+        #overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.9); display: flex; justify-content: center; align-items: center; z-index: 1000; }
+        .popup { background: white; color: black; padding: 30px; border-radius: 15px; text-align: center; max-width: 450px; border: 4px solid #001a33; }
+        .button-group { display: flex; gap: 10px; justify-content: center; flex-direction: row-reverse; margin-top: 25px;}
+        .btn-accept { background: #0066cc; color: white; border: none; padding: 12px 20px; border-radius: 8px; cursor: pointer; font-weight: bold; }
+        .btn-refuse { background: #eee; color: #333; border: none; padding: 12px 20px; border-radius: 8px; cursor: pointer; font-weight: bold; }
+        .bloque { background: #4a0000 !important; border-color: red !important; }
+        .fume-texte { color: #ff0000; font-size: 30px; font-weight: bold; display: block; margin-top: 20px; text-transform: uppercase; }
+
+        /* ZONE DE SÉLECTION */
+        #selection-zone { 
+            display: none; background: white; color: black; 
+            padding: 20px; border-radius: 10px; text-align: left; 
+            box-shadow: 0 5px 20px rgba(0,0,0,0.3); opacity: 0; 
+            transform: translateY(20px); transition: all 0.6s ease-out;
+        }
+        #selection-zone.visible-selection { display: block; opacity: 1; transform: translateY(0); }
+
+        .search-container { margin-bottom: 20px; position: relative; }
+        .search-input { width: 100%; padding: 12px 12px 12px 45px; font-size: 16px; border: 2px solid #ddd; border-radius: 25px; box-sizing: border-box; }
+        .search-icon { position: absolute; left: 15px; top: 50%; transform: translateY(-50%); color: #999; }
+        
+        #list-patients-container { max-height: 400px; overflow-y: auto; }
+        .patient-item { margin-bottom: 10px; border-bottom: 1px solid #eee; padding: 12px; display: flex; align-items: center; }
+        .patient-item.hidden { display: none; }
+        input[type="checkbox"].patient-check { transform: scale(1.8); margin-right: 20px; cursor: pointer; }
+        .sa-info { margin-left: auto; color: #666; font-weight: bold; background: #f0f0f0; padding: 5px 10px; border-radius: 6px; }
+        
+        #resultat-analyse { margin-top: 25px; padding: 20px; background: #001a33; border-radius: 10px; border: 4px solid #ff0000; display: none; color: white; text-align: center; }
+        .succes { border-color: #00ff00 !important; }
+    </style>
+</head>
+<body>
+
+    <div id="overlay">
+        <div class="popup" id="popup-main">
+            <h2 id="popup-title">Bienvenue</h2>
+            <p id="phrase-accueil">Bienvenue sur ce site développé par <b>Dadou</b>.<br><br>En cliquant sur accepter, vous reconnaissez avoir un QI inférieur à tout type d'annélides. Merci.</p>
+            <div class="button-group" id="btn-grp">
+                <button class="btn-accept" onclick="accepterSite()">Accepter</button>
+                <button class="btn-refuse" onclick="refuserSite()">Refuser, je suis trop intelligent</button>
+            </div>
+            <span id="texte-fin" style="display:none;">Dadou dit :<br>Menteur, t'es bête !</span>
+        </div>
+    </div>
+
+    <div class="container">
+        <div id="back-arrow" title="Retour" onclick="revenirAccueil()">⬅</div>
+        <h1 id="main-title">Developed by Dadou</h1>
+        
+        <div id="import-zone">
+            <textarea class="paste-zone" id="pasteArea" 
+                placeholder="👉 Allez sur votre Excel :&#10;1. Faites CTRL + A (tout sélectionner)&#10;2. Faites CTRL + C (copier)&#10;3. Revenez ici et faites CTRL + V (coller)"></textarea>
+            <div style="font-weight:bold; opacity:0.8;">OU</div>
+            <input type="file" id="excelFile" accept=".xlsx, .xls" style="display:none;">
+            <button class="btn-load" onclick="document.getElementById('excelFile').click()">📁 CHARGER UN FICHIER .XLSX</button>
+        </div>
+
+        <div id="selection-zone">
+            <div class="search-container">
+                <span class="search-icon">🔍</span>
+                <input type="text" id="searchInput" class="search-input" placeholder="Rechercher une patiente..." onkeyup="filtrerPatientes()">
+            </div>
+            <h3>Cochez les patientes du groupe :</h3>
+            <div id="list-patients-container"><div id="list-patients"></div></div>
+        </div>
+        <div id="resultat-analyse"></div>
+    </div>
+
+    <script>
+        let dataPatients = [];
+        let listeExercices = [];
+
+        function accepterSite() { document.getElementById('overlay').style.display = 'none'; }
+        
+        function refuserSite() {
+            const msg = new SpeechSynthesisUtterance("Menteur ! T'es bête !");
+            msg.lang = 'fr-FR'; window.speechSynthesis.speak(msg);
+            document.getElementById('phrase-accueil').style.display = 'none';
+            document.getElementById('btn-grp').style.display = 'none';
+            document.getElementById('popup-title').textContent = "ACCÈS REFUSÉ";
+            document.getElementById('popup-main').classList.add('bloque');
+            document.getElementById('texte-fin').style.display = 'block';
+            document.getElementById('texte-fin').classList.add('fume-texte');
+        }
+
+        function activerModeSelection() {
+            const importZone = document.getElementById('import-zone');
+            importZone.classList.add('hidden-import');
+            setTimeout(() => { importZone.style.display = 'none'; }, 500);
+
+            const selectionZone = document.getElementById('selection-zone');
+            selectionZone.style.display = 'block'; 
+            setTimeout(() => {
+                selectionZone.classList.add('visible-selection');
+                document.getElementById('back-arrow').classList.add('visible');
+                document.getElementById('main-title').style.marginBottom = '15px';
+            }, 10);
+        }
+
+        function revenirAccueil() {
+            document.getElementById('selection-zone').classList.remove('visible-selection');
+            document.getElementById('back-arrow').classList.remove('visible');
+            document.getElementById('resultat-analyse').style.display = 'none';
+            setTimeout(() => {
+                document.getElementById('selection-zone').style.display = 'none';
+                const iz = document.getElementById('import-zone');
+                iz.style.display = 'flex';
+                setTimeout(() => { 
+                    iz.classList.remove('hidden-import');
+                    document.getElementById('main-title').style.marginBottom = '30px';
+                }, 10);
+            }, 600);
+        }
+
+        // COPIER COLLER
+        document.getElementById('pasteArea').addEventListener('paste', function(e) {
+            e.preventDefault();
+            const text = (e.clipboardData || window.clipboardData).getData('text');
+            if (processRawText(text)) { activerModeSelection(); }
+        });
+
+        function processRawText(text) {
+            const lines = text.trim().split('\n');
+            if (lines.length < 2) { alert("Données invalides."); return false; }
+            const headers = lines[0].split('\t').map(h => h.trim());
+            listeExercices = headers.filter(h => h.toLowerCase() !== "nom" && h.toLowerCase() !== "date");
+            dataPatients = [];
+            for (let i = 1; i < lines.length; i++) {
+                const cells = lines[i].split('\t');
+                let row = {};
+                headers.forEach((h, idx) => {
+                    let val = (cells[idx] || "").trim();
+                    if (h.toLowerCase() === "date") {
+                        const d = new Date(val); row[h] = isNaN(d.getTime()) ? val : d;
+                    } else { row[h] = val; }
+                });
+                dataPatients.push(row);
+            }
+            afficherListePatients();
+            return true;
+        }
+
+        // FICHIER XLSX
+        document.getElementById('excelFile').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if(!file) return;
+            const reader = new FileReader();
+            reader.onload = function(event) {
+                const workbook = XLSX.read(new Uint8Array(event.target.result), {type: 'array', cellDates: true});
+                const rawData = XLSX.utils.sheet_to_json(workbook.Sheets[workbook.SheetNames[0]], {defval: ""});
+                if(rawData.length > 0) {
+                    listeExercices = Object.keys(rawData[0]).filter(k => k.trim().toLowerCase() !== "nom" && k.trim().toLowerCase() !== "date").map(k => k.trim());
+                }
+                dataPatients = rawData.map(row => {
+                    let newRow = {};
+                    for (let key in row) {
+                        let cleanKey = key.trim();
+                        newRow[cleanKey] = (cleanKey.toLowerCase() === "date") ? row[key] : String(row[key]).trim();
+                    }
+                    return newRow;
+                });
+                afficherListePatients();
+                activerModeSelection();
+            };
+            reader.readAsArrayBuffer(file);
+        });
+
+        function calculerSA(date) {
+            if (!date || !(date instanceof Date)) return "?";
+            const diff = new Date() - date;
+            return Math.floor(diff / (1000 * 60 * 60 * 24 * 7)) + 2;
+        }
+
+        function afficherListePatients() {
+            const listDiv = document.getElementById('list-patients');
+            listDiv.innerHTML = "";
+            dataPatients.forEach((p, index) => {
+                const nom = String(p.Nom || p.nom || "Inconnu");
+                listDiv.innerHTML += `
+                    <div class="patient-item" data-nom="${nom.toLowerCase()}">
+                        <input type="checkbox" class="patient-check" value="${index}" onchange="lancerAnalyse()"> 
+                        <b>${nom}</b> 
+                        <span class="sa-info">${calculerSA(p.Date || p.date)} SA</span>
+                    </div>`;
+            });
+        }
+
+        function filtrerPatientes() {
+            const val = document.getElementById('searchInput').value.toLowerCase().trim();
+            document.querySelectorAll('.patient-item').forEach(item => {
+                item.classList.toggle('hidden', !item.dataset.nom.includes(val));
+            });
+        }
+
+        function lancerAnalyse() {
+            const selected = Array.from(document.querySelectorAll('.patient-check:checked'));
+            const resDiv = document.getElementById('resultat-analyse');
+            if (selected.length === 0) { resDiv.style.display = "none"; return; }
+            const patientsChoisis = selected.map(cb => dataPatients[cb.value]);
+            let possibles = [];
+            listeExercices.forEach(ex => {
+                let estLibre = true;
+                patientsChoisis.forEach(p => { if (String(p[ex] || "").trim() !== "") estLibre = false; });
+                if (estLibre) possibles.push(ex);
+            });
+            resDiv.style.display = "block";
+            resDiv.classList.toggle("succes", possibles.length > 0);
+            resDiv.innerHTML = possibles.length > 0 ? 
+                `<span style="color:white">✅ Séance commune possible :</span><br><br><span style="font-size:30px; color:#00ff00; font-weight:bold;">${possibles.join(" , ")}</span>` :
+                `<span style="color:#ff4444; font-size:20px; font-weight:bold;">❌ AUCUN EXERCICE POSSIBLE</span>`;
+        }
+    </script>
+</body>
+</html>
